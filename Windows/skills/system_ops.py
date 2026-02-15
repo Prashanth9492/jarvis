@@ -60,8 +60,51 @@ class SystemSkill(Skill):
     # Windows App Launching
     def open_app(self, app_name):
         try:
-            # Try start command which relies on system PATH and registry
-            os.system(f"start {app_name}")
+            import subprocess
+            
+            # Common app mappings for Windows
+            app_mappings = {
+                "whatsapp": ["whatsapp:", os.path.expandvars(r"%LOCALAPPDATA%\WhatsApp\WhatsApp.exe")],
+                "chrome": ["chrome", "chrome.exe"],
+                "google chrome": ["chrome", "chrome.exe"],
+                "edge": ["msedge", "msedge.exe"],
+                "microsoft edge": ["msedge", "msedge.exe"],
+                "firefox": ["firefox", "firefox.exe"],
+                "notepad": ["notepad"],
+                "calculator": ["calc"],
+                "spotify": ["spotify:", "spotify.exe"],
+                "vscode": ["code"],
+                "visual studio code": ["code"],
+                "explorer": ["explorer"],
+                "file explorer": ["explorer"],
+            }
+            
+            # Normalize app name
+            app_lower = app_name.lower().strip()
+            
+            # Check if we have a mapping
+            if app_lower in app_mappings:
+                launch_cmds = app_mappings[app_lower]
+                if not isinstance(launch_cmds, list):
+                    launch_cmds = [launch_cmds]
+                
+                # Try each launch method
+                for launch_cmd in launch_cmds:
+                    try:
+                        # Check if it's a file path
+                        if os.path.exists(launch_cmd):
+                            subprocess.Popen([launch_cmd], shell=False)
+                            return json.dumps({"status": "success", "app": app_name})
+                        else:
+                            # Try as protocol or command
+                            result = subprocess.Popen(f'start "" "{launch_cmd}"', shell=True)
+                            return json.dumps({"status": "success", "app": app_name})
+                    except:
+                        continue
+            else:
+                # Try generic start command for unmapped apps
+                subprocess.Popen(f'start "" "{app_name}"', shell=True)
+            
             return json.dumps({"status": "success", "app": app_name})
         except Exception as e:
             return json.dumps({"error": str(e)})
